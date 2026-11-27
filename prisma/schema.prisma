@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  OWNER
+  STAFF
+}
+
+// RECEIVED -> PREPARING -> READY -> COLLECTED. CANCELLED while still RECEIVED.
+enum OrderStatus {
+  RECEIVED
+  PREPARING
+  READY
+  COLLECTED
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(STAFF)
+  createdAt    DateTime @default(now())
+}
+
+model Category {
+  id        String     @id @default(cuid())
+  slug      String     @unique
+  nameEn    String
+  nameNl    String
+  nameFr    String
+  sortOrder Int        @default(0)
+  items     MenuItem[]
+}
+
+model MenuItem {
+  id         String          @id @default(cuid())
+  slug       String          @unique
+  categoryId String
+  category   Category        @relation(fields: [categoryId], references: [id])
+  nameEn     String
+  nameNl     String
+  nameFr     String
+  descEn     String
+  descNl     String
+  descFr     String
+  priceCents Int
+  // Dietary labels (e.g. "vegan") and declared allergens are demo content, editable by the owner.
+  allergens  String[]
+  dietary    String[]
+  hue        Int             @default(30)
+  available  Boolean         @default(true)
+  groups     ModifierGroup[]
+  lines      OrderItem[]
+}
+
+// Modifier group, e.g. "Size" (min 1, max 1), "Milk" (min 1, max 1) or "Extras" (min 0, max 3).
+model ModifierGroup {
+  id        String           @id @default(cuid())
+  itemId    String
+  item      MenuItem         @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  nameEn    String
+  nameNl    String
+  nameFr    String
+  minSelect Int              @default(0)
+  maxSelect Int              @default(1)
+  sortOrder Int              @default(0)
+  options   ModifierOption[]
+}
+
+model ModifierOption {
+  id              String              @id @default(cuid())
+  groupId         String
+  group           ModifierGroup       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  nameEn          String
+  nameNl          String
+  nameFr          String
+  priceDeltaCents Int                 @default(0)
+  available       Boolean             @default(true)
+  sortOrder       Int                 @default(0)
+  chosen          OrderItemModifier[]
+}
+
+// Single-row settings (id = 1). hours: "weekday:open-close" entries, e.g. "1:07:30-17:00" (weekday 0 = Sunday). Missing weekday = closed.
+model Setting {
+  id              Int    @id
+  hours           String @default("1:07:30-17:00,2:07:30-17:00,3:07:30-17:00,4:07:30-17:00,5:07:30-17:00,6:08:00-16:00")
+  cutoffMin       Int    @default(15) // stop accepting pickup times this many minutes before closing
+  prepMin         Int    @default(10) // minimum minutes between ordering and pickup
+  capacityPerSlot Int    @default(10) // drinks and food items the team can prepare per 15-minute pickup slot
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  orderNo       Int         @unique @default(autoincrement())
+  token         String      @unique
+  status        OrderStatus @default(RECEIVED)
+  customerName  String
+  customerEmail String
+  pickupAt      DateTime // date + time (15-minute slot) the customer wants to collect
+  notes         String?
+  itemCount     Int // total quantity, used for slot capacity
+  totalCents    Int
+  paymentNote   String      @default("Simulated payment (demo)")
+  locale        String      @default("en")
+  createdAt     DateTime    @default(now())
+  readyAt       DateTime?
+  collectedAt   DateTime?
+  items         OrderItem[]
+
+  @@index([pickupAt, status])
+}
+
+model OrderItem {
+  id             String              @id @default(cuid())
+  orderId        String
+  order          Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  itemId         String
+  item           MenuItem            @relation(fields: [itemId], references: [id])
+  name           String // snapshot (English)
+  unitPriceCents Int // base + chosen modifier deltas
+  quantity       Int
+  modifiers      OrderItemModifier[]
+}
+
+model OrderItemModifier {
+  id          String         @id @default(cuid())
+  orderItemId String
+  orderItem   OrderItem      @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  optionId    String
+  option      ModifierOption @relation(fields: [optionId], references: [id])
+  name        String // snapshot (English)
+  deltaCents  Int
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  actor     String
+  action    String
+  entity    String
+  entityId  String?
+  detail    String?
+  createdAt DateTime @default(now())
+}
