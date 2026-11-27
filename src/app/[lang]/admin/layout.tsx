@@ -17,7 +17,8 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
   const items = [
     ["", n.dashboard],
     ["/orders", n.orders],
-    ...(user.role === "OWNER" ? [["/menu", n.menu], ["/settings", n.settings], ["/zones", n.zones], ["/activity", n.activity]] : []),
+    ["/menu", n.menu],
+    ...(user.role === "OWNER" ? [["/settings", n.settings], ["/activity", n.activity]] : []),
   ];
   async function out() {
     "use server";

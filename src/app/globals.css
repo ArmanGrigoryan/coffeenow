@@ -2,14 +2,14 @@
 
 /* CoffeeNow identity: warm charcoal, brass and cream, serif display type. */
 :root {
-  --bg: #fbf6ee;
-  --surface: #fffefb;
-  --ink: #1f1a17;
-  --muted: #62564d;
-  --line: #e6d8c4;
-  --brass: #a8321f;
+  --bg: #f6efe6;
+  --surface: #fffaf3;
+  --ink: #2a1c13;
+  --muted: #6a5646;
+  --line: #e3d2bd;
+  --brass: #7a4a21;
   --brass-ink: #ffffff;
-  --charcoal: #23201d;
+  --charcoal: #2b1d14;
   --danger: #a3261c;
   --ok: #2f6b3a;
 }
